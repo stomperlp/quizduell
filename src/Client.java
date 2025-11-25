@@ -17,7 +17,7 @@ public class Client {
     String host;
     int port;
     public static void main(String[] args) throws Exception {
-        Client client = new Client("127.0.0.1", 0);
+        Client client = new Client("localhost", 10007);
     }
     public Client(String host, int port) {
         this.host = host;
@@ -42,30 +42,37 @@ public class Client {
             return true;
         } catch (IOException e) {
             return false;
-        } finally {
-            trennen();
         }
     }
     public void registrieren(String benutzername, String passwort) {
-        // Registration implementation
+        if(!verbunden) {
+            print("Nicht verbunden zum Server. Nutze /verbinden um dich zu verbinden.");
+            return;
+        }
+        out.println("REGISTER " + benutzername + " " + passwort);
     }
     public void anmelden(String benutzername, String passwort) {
-        // Registration implementation
+        if(!verbunden) {
+            print("Nicht verbunden zum Server. Nutze /verbinden um dich zu verbinden.");
+            return;
+        }
+        out.println("LOGIN " + benutzername + " " + passwort);
     }
     public void neuesSpielStarten(){
-        // Start new game implementation
+        out.println("NEWGAME");
     }
     public void antworten(int a){
-        // Answer implementation
+        out.println("ANTWORT " + a);
     }
     public void abmelden(){
-        // Logout implementation
+        out.println("ABMELDEN");
     }
     private void listenForMessages() {
         try {
             String message;
             while (verbunden && (message = in.readLine()) != null) {
-                print(message);
+                message = inBefehl(message);
+                print("\b\b< " + message);
             }
         } catch (IOException e) {
             if (verbunden) {
@@ -82,6 +89,7 @@ public class Client {
                 if (input.length() == 0) {
                     System.out.print("> ");
                 } else if (input.equals(":q")) {
+                    trennen();
                     System.exit(1);
                 } else if (input.charAt(0) == '/') {
                     befehlAusführen(input.substring(1));
@@ -90,15 +98,30 @@ public class Client {
                     System.out.print("> ");
                 }
             } catch (Exception e) {
-                System.err.println("Fehler bei der Verarbeitung der Benutzereingabe: " + e.getMessage());
+                printErr("Fehler bei der Verarbeitung der Benutzereingabe: " + e.getMessage());
             }
         }
     }
+    private String inBefehl(String befehl) {
+        String[] args = befehl.split(" ");
 
+        switch (args[0].toLowerCase()) {
+            case "FRAGE" -> {
+                befehl = befehl.substring(6); 
+                print("Waehle deine Antwort (0-3) und druecke Enter:");
+            }
+        }
+        return befehl;
+    }
     private void befehlAusführen(String befehl) {
-        switch (befehl) {
+        String[] args = befehl.split(" ");
+
+        switch (args[0].toLowerCase()) {
             case "trennen", "exit", "disconnect"    -> trennen();
             case "verbinden", "connect"             -> verbinden();
+            case "anmelden", "login"                -> anmelden(args[1], args[2]);
+            case "register", "registrieren"         -> registrieren(args[1], args[2]);
+            case "newgame", "start"                 -> neuesSpielStarten();
             default -> print("Unbekannter Befehl: " + befehl);
         }
     }
@@ -122,6 +145,10 @@ public class Client {
     }
     private void print(String msg) {
         System.out.println(msg);
+        System.out.print("> ");
+    }
+    private void printErr(String msg) {
+        System.err.println(msg);
         System.out.print("> ");
     }
 }
